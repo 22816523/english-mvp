@@ -1,0 +1,96 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+    <title>English Learning MVP</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body>
+    <div id="app">
+        <div class="topbar">
+            <div class="stars-display"><i data-lucide="star"
+                    style="width:20px;height:20px;color:#FFD166;fill:#FFD166;"></i><span id="starCount">0</span></div>
+            <button class="nav-btn" id="parentBtn"><i data-lucide="settings"
+                    style="width:20px;height:20px;"></i></button>
+        </div>
+        <div class="scene" id="mapScene"></div>
+        <nav class="bottom-nav">
+            <button class="tab active-tab" onclick="location.href='index.html'"><i data-lucide="map"
+                    style="width:18px;height:18px;"></i> 学习</button>
+            <button class="tab" onclick="location.href='shop.html'"><i data-lucide="shopping-bag"
+                    style="width:18px;height:18px;"></i> 商店</button>
+            <button class="tab" onclick="location.href='collection.html'"><i data-lucide="gem"
+                    style="width:18px;height:18px;"></i> 我的宝贝</button>
+        </nav>
+    </div>
+    <div class="lockscreen hidden" id="lockScreen">
+        <h1>😴 今天学习时间到啦！</h1>
+        <p>明天再来继续冒险吧～</p>
+        <button class="nav-btn" onclick="parentUnlock()">家长解锁</button>
+    </div>
+
+    <script src="js/store.js"></script>
+    <script>
+        Store.load();
+
+        // 防沉迷
+        const aa = Store.checkAntiAddiction();
+        if (aa.is_locked) document.getElementById('lockScreen').classList.remove('hidden');
+        setInterval(() => { const r = Store.tickMinute(); if (r.is_locked) document.getElementById('lockScreen').classList.remove('hidden'); }, 60000);
+
+        function parentUnlock() {
+            const a = prompt('请输入以下汉字：叁拾陆');
+            if (a === '叁拾陆' || a === '三十六' || a === '36') { Store.state.anti_addiction.is_locked = false; Store.state.anti_addiction.today_minutes = 0; Store.save(); document.getElementById('lockScreen').classList.add('hidden'); }
+            else if (a !== null) alert('验证失败');
+        }
+
+        // 家长中心
+        document.getElementById('parentBtn').onclick = () => {
+            const a = prompt('请输入以下汉字：叁拾陆');
+            if (a === '叁拾陆' || a === '三十六' || a === '36') location.href = 'parents.html';
+        };
+
+        // 星星
+        document.getElementById('starCount').textContent = Store.starsBalance;
+
+        // 加载课程数据并渲染地图
+        fetch('data/curriculum.json').then(r => r.json()).then(data => {
+            const map = document.getElementById('mapScene');
+            const grid = document.createElement('div');
+            grid.className = 'map-grid';
+
+            data.units.forEach(unit => {
+                unit.lessons.forEach(lesson => {
+                    const id = lesson.lesson_id;
+                    const b = document.createElement('div');
+                    b.className = 'bubble';
+                    const w = lesson.new_words[0];
+
+                    if (Store.state.lessons[id] && Store.state.lessons[id].completed) {
+                        b.classList.add('done');
+                    } else if (Store.isLessonUnlocked(id)) {
+                        b.classList.add('active');
+                    } else {
+                        b.classList.add('locked');
+                    }
+
+                    b.innerHTML = `<span class="emoji"><img src="${w.image}" alt="${w.word}" onerror="this.outerHTML='${w.emoji}'" style="width:48px;height:48px;object-fit:contain;"></span><span class="label">${w.word}</span>`;
+                    b.onclick = () => { if (!b.classList.contains('locked')) location.href = 'learning.html?lesson=' + id; };
+                    grid.appendChild(b);
+                });
+            });
+            map.appendChild(grid);
+            lucide.createIcons();
+        });
+
+        // 防止触摸滚动
+        document.body.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+    </script>
+</body>
+
+</html>
